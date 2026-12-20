@@ -6,6 +6,10 @@ import (
 	"strings"
 )
 
+// Report writes diagnostics to w, one line each, followed by a summary line.
+// Every dynamic text field goes through SafeScopeText, so a value holding
+// control or other non-graphic characters is written as a quoted Go string
+// literal and each diagnostic stays on one line.
 func Report(w io.Writer, diagnostics []Diagnostic) error {
 	for _, diagnostic := range diagnostics {
 		relatedLabel := "first at"
@@ -13,9 +17,9 @@ func Report(w io.Writer, diagnostics []Diagnostic) error {
 			relatedLabel = "conflicts with"
 		}
 		if _, err := fmt.Fprintf(w, "%s:%d:%d: %s %s: %s (%s %s:%d)\n",
-			diagnostic.File, diagnostic.Line, diagnostic.Column,
-			diagnostic.Severity, diagnostic.Rule, diagnostic.Message,
-			relatedLabel, diagnostic.Related.File, diagnostic.Related.Line); err != nil {
+			SafeScopeText(diagnostic.File), diagnostic.Line, diagnostic.Column,
+			SafeScopeText(string(diagnostic.Severity)), SafeScopeText(diagnostic.Rule), SafeScopeText(diagnostic.Message),
+			relatedLabel, SafeScopeText(diagnostic.Related.File), diagnostic.Related.Line); err != nil {
 			return err
 		}
 	}

@@ -32,7 +32,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		if format == "json" {
 			fmt.Fprintln(stderr, "instrlint:", instrlint.SafeScopeText(err.Error()))
 		} else {
-			fmt.Fprintln(stderr, "instrlint:", err)
+			fmt.Fprintln(stderr, "instrlint:", instrlint.SafeScopeText(fmt.Sprint(err)))
 		}
 		return 2
 	}
@@ -51,7 +51,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 0
 	}
 	if err := instrlint.Report(stdout, result.Diagnostics); err != nil {
-		fmt.Fprintln(stderr, "instrlint: write output:", err)
+		fmt.Fprintln(stderr, "instrlint: write output:", instrlint.SafeScopeText(fmt.Sprint(err)))
 		return 2
 	}
 	if len(result.Diagnostics) > 0 {
