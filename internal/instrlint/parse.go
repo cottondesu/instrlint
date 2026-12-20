@@ -24,11 +24,19 @@ func Parse(data []byte) ([]Instruction, error) {
 	var inList bool
 	var listIndent int
 	var current Instruction
+	// continuation accumulates accepted continuation lines for the current item.
+	// It stays empty until the first continuation is appended, so single-line
+	// items keep their original string, and it is never copied while populated.
+	var continuation strings.Builder
 	flush := func() {
 		if current.Text != "" {
+			if continuation.Len() > 0 {
+				current.Text = continuation.String()
+			}
 			instructions = append(instructions, current)
 			current = Instruction{}
 		}
+		continuation.Reset()
 	}
 	lines := strings.Split(string(data), "\n")
 	var listContentIndent int
@@ -75,7 +83,11 @@ func Parse(data []byte) ([]Instruction, error) {
 			continue
 		}
 		if inList && current.Text != "" && indent > listIndent {
-			current.Text += " " + trimmed
+			if continuation.Len() == 0 {
+				continuation.WriteString(current.Text)
+			}
+			continuation.WriteByte(' ')
+			continuation.WriteString(trimmed)
 			continue
 		}
 		flush()

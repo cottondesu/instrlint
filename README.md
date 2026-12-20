@@ -190,6 +190,8 @@ AGENTS.md:2:1: warning conflicting-instruction: Conflicting instruction: Never u
 
 Diagnostics go to stdout. Usage and filesystem errors go to stderr.
 
+Text output preserves valid graphic text, including spaces and Japanese characters. Diagnostic fields and stderr error messages containing non-graphic characters or invalid UTF-8 are displayed as quoted Go string literals. Each diagnostic occupies one line.
+
 ## JSON lint output
 
 ```sh
@@ -198,7 +200,7 @@ instrlint . --format text
 instrlint . --exclude .omx --format json
 ```
 
-`--format` selects the lint output format: `text` (the default and identical to previous versions) or `json`. It is accepted at most once, its value must be exactly `text` or `json` (there is no `--format=` form), and it may be combined with repeated `--exclude` in any order. `--for` remains scope-only.
+`--format` selects the lint output format: `text` (the default) or `json`. It is accepted at most once, its value must be exactly `text` or `json` (there is no `--format=` form), and it may be combined with repeated `--exclude` in any order. `--for` remains scope-only.
 
 ```json
 {
@@ -220,13 +222,13 @@ instrlint . --exclude .omx --format json
 The CLI prints the same document as compact JSON on one line, followed by a newline. The contract for `schema_version` 1:
 
 - `diagnostics` is always an array; it is `[]` when there are no findings or no supported instruction files, and no human-readable message is printed in JSON mode.
-- `path`, `line`, `column`, `severity`, `rule`, and `message` carry the same values the text output reports. `path` is the verbatim scan string: discovered paths are built from the scan-root argument exactly as given (`instrlint src` reports `src/AGENTS.md`, `instrlint .` reports `AGENTS.md`, an absolute scan root reports absolute paths), a direct file argument is reported exactly as passed, and Windows uses `\` separators. Unlike `scope` JSON, paths are not converted to scan-root-relative `/` form.
+- `path`, `line`, `column`, `severity`, `rule`, and `message` carry the original diagnostic values. `path` is the verbatim scan string: discovered paths are built from the scan-root argument exactly as given (`instrlint src` reports `src/AGENTS.md`, `instrlint .` reports `AGENTS.md`, an absolute scan root reports absolute paths), a direct file argument is reported exactly as passed, and Windows uses `\` separators. Unlike `scope` JSON, paths are not converted to scan-root-relative `/` form.
 - `related` reports the earlier location for `duplicate-instruction` and `conflicting-instruction`. It is omitted when a rule has no related location, so consumers must treat it as optional.
 - Field order and diagnostic order are fixed; diagnostics appear in the same order as the text output, and output bytes are deterministic.
 
 Exit codes are unchanged: `1` when diagnostics are found, `0` when there are none or no instruction files, `2` on usage, filesystem, parse, or output errors.
 
-Control and other non-graphic characters in paths and messages, including Unicode bidirectional controls, are written as standard JSON escapes such as `\n`, `\u001b`, or `\u202e`, so decoded values match the original text exactly. Japanese and other graphic Unicode text is emitted as raw UTF-8. A string that is not valid UTF-8 cannot be represented losslessly in JSON; it is reported as an error with exit code `2` and no output on stdout. On Windows, filenames that are not valid UTF-16 are already replaced with U+FFFD by Go's file layer before InstrLint sees them, so this rejection cannot trigger from paths there. On success, stdout holds exactly one JSON document and stderr is empty. If writing to stdout itself fails, the exit code is `2` and the output may be incomplete. JSON rendering failures never fall back to text output.
+Control and other non-graphic characters in paths and messages, including Unicode bidirectional controls, are written as standard JSON escapes such as `\n`, `\u001b`, or `\u202e`, so decoded values match the original diagnostic data exactly. Japanese and other graphic Unicode text is emitted as raw UTF-8. A string that is not valid UTF-8 cannot be represented losslessly in JSON; it is reported as an error with exit code `2` and no output on stdout. On Windows, filenames that are not valid UTF-16 are already replaced with U+FFFD by Go's file layer before InstrLint sees them, so this rejection cannot trigger from paths there. On success, stdout holds exactly one JSON document and stderr is empty. If writing to stdout itself fails, the exit code is `2` and the output may be incomplete. JSON rendering failures never fall back to text output.
 
 ## Exit codes
 
@@ -254,7 +256,7 @@ Open a [GitHub issue](https://github.com/cottondesu/instrlint/issues) with a min
 
 Conflict detection is conservative and pattern-based. InstrLint does not detect semantic conflicts, cross-file conflicts, Japanese conflict patterns, ambiguous instructions, synonyms, or complex paraphrases. It is not a full CommonMark parser and has no LLM integration, configuration, or autofix. Paragraph recognition is intentionally conservative and may miss less common imperative forms. Blockquotes are excluded because they may be quotations, and emphasis-only variations are not analyzed as equivalent instructions. Japanese duplicate detection remains supported. Linting is local and deterministic: InstrLint does not use the network, execute Markdown content, or collect telemetry.
 
-Scope inspection reports discovered filesystem ancestry, including a target's ancestor chain with `--for`. It does not model effective agent instructions or tool-specific precedence, produce semantic hierarchy warnings, or add any new symlink-following behavior. JSON output is available only for `scope`; lint diagnostics are not available as JSON.
+Scope inspection reports discovered filesystem ancestry, including a target's ancestor chain with `--for`. It does not model effective agent instructions or tool-specific precedence, produce semantic hierarchy warnings, or add any new symlink-following behavior.
 
 ## License
 
